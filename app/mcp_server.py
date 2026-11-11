@@ -322,7 +322,7 @@ def build_mcp_server() -> MCPServer:
                 f"{rem_count} reminders are scheduled for {dates_str}."
             )
             details = _format_invoice_summary(
-                inv, ws, settings.public_base_url, include_details=True
+                inv, ws, settings.resolved_public_base_url, include_details=True
             )
             return f"{headline}\n{details}"
 
@@ -386,7 +386,7 @@ def build_mcp_server() -> MCPServer:
             for inv in rows:
                 flag_note = f" | {len(inv.flags)} flag(s)" if inv.flags else ""
                 claim_note = " | PAYER CLAIM PENDING" if inv.payer_marked_paid else ""
-                pay_link = build_pay_link(inv.public_token, settings.public_base_url)
+                pay_link = build_pay_link(inv.public_token, settings.resolved_public_base_url)
                 lines.append(
                     f"- {inv.number} | {inv.client_name} | {_display_invoice_status(inv.status)} | "
                     f"Due {inv.due_date.isoformat()} | Balance {format_inr(inv.balance_due, True)} "
@@ -412,7 +412,7 @@ def build_mcp_server() -> MCPServer:
             inv = _find_invoice_by_number(db, ws.id, invoice_number)
             db.commit()
             return _format_invoice_summary(
-                inv, ws, settings.public_base_url, include_details=True
+                inv, ws, settings.resolved_public_base_url, include_details=True
             )
 
     @mcp.tool(
@@ -502,7 +502,7 @@ def build_mcp_server() -> MCPServer:
                 raise ToolError(str(exc)) from exc
 
             details = _format_invoice_summary(
-                inv, ws, settings.public_base_url, include_details=True
+                inv, ws, settings.resolved_public_base_url, include_details=True
             )
             return f"Updated {inv.number}. No email was triggered by this update.\n{details}"
 
@@ -550,7 +550,7 @@ def build_mcp_server() -> MCPServer:
                 raise ToolError(str(exc)) from exc
 
             summary = _format_invoice_summary(
-                inv, ws, settings.public_base_url, include_details=False
+                inv, ws, settings.resolved_public_base_url, include_details=False
             )
             return (
                 f"Recorded payment of {format_inr(payment.amount, True)} on "
@@ -595,7 +595,7 @@ def build_mcp_server() -> MCPServer:
 
             rem_count, dates_str = _scheduled_dates_summary(inv)
             details = _format_invoice_summary(
-                inv, ws, settings.public_base_url, include_details=True
+                inv, ws, settings.resolved_public_base_url, include_details=True
             )
             return (
                 f"Updated reminders on {inv.number}. No email has been sent to the client. "

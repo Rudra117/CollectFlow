@@ -149,7 +149,7 @@ def template_context(
         "request": request,
         "workspace": workspace,
         "settings": settings,
-        "public_base_url": settings.public_base_url.rstrip("/"),
+        "public_base_url": settings.resolved_public_base_url.rstrip("/"),
         "simulated_date": simulated_date,
         "effective_today": effective_today,
         **extra,

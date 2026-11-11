@@ -283,6 +283,13 @@ def test_deploy_readiness_healthz_https_secret_and_idempotent_seed(
         Settings(database_url="postgresql://u:p@host/db").normalized_database_url
         == "postgresql+psycopg://u:p@host/db"
     )
+    assert (
+        Settings(
+            _env_file=None,
+            railway_public_domain="collectflow-production-4ec2a2bb.up.railway.app",
+        ).resolved_public_base_url
+        == "https://collectflow-production-4ec2a2bb.up.railway.app"
+    )
 
     db_path = tmp_path / "deploy_test.db"
     db_url = f"sqlite:///{db_path.as_posix()}"

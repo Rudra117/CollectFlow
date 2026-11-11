@@ -48,7 +48,7 @@ def _settings_ctx(
     notice: str | None = None,
 ) -> dict:
     settings = get_settings()
-    base = settings.public_base_url.rstrip("/")
+    base = settings.resolved_public_base_url.rstrip("/")
     return template_context(
         request,
         workspace,

@@ -63,7 +63,7 @@ def _build_invoice_view_data(
     notice: str | None = None,
 ) -> dict:
     settings = get_settings()
-    base_url = settings.public_base_url
+    base_url = settings.resolved_public_base_url
     pay_link = build_pay_link(invoice.public_token, base_url)
 
     rendered_reminders = []
@@ -156,7 +156,7 @@ def invoice_print_page(
             request,
             workspace,
             invoice=inv,
-            pay_link=build_pay_link(inv.public_token, settings.public_base_url),
+            pay_link=build_pay_link(inv.public_token, settings.resolved_public_base_url),
         ),
     )
 
@@ -439,7 +439,7 @@ def reminder_send_now(
 
     settings = get_settings()
     rendered_subject, rendered_body = render_reminder_for_invoice(
-        rem, inv, workspace, settings.public_base_url
+        rem, inv, workspace, settings.resolved_public_base_url
     )
 
     if workspace.sandbox_mode:

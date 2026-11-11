@@ -43,7 +43,7 @@ def ensure_demo_workspace_url() -> str:
             db.commit()
             db.refresh(ws)
 
-        return f"{settings.public_base_url.rstrip('/')}/mcp/{ws.mcp_token}"
+        return f"{settings.resolved_public_base_url.rstrip('/')}/mcp/{ws.mcp_token}"
 
 
 def main() -> None:

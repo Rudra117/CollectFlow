@@ -52,7 +52,7 @@ def _payer_context(request: Request, inv: Invoice, *, claim_notice: str | None =
             amount=inv.balance_due,
             invoice_number=inv.number,
         )
-    pay_link = build_pay_link(inv.public_token, settings.public_base_url)
+    pay_link = build_pay_link(inv.public_token, settings.resolved_public_base_url)
     return template_context(
         request,
         ws,
@@ -161,7 +161,7 @@ def public_pay_claim(
         )
         ws = inv.workspace
         owner_to = ws.sender_email or "owner@collectflow.local"
-        edit_url = f"{settings.public_base_url.rstrip('/')}/invoices/{inv.number}"
+        edit_url = f"{settings.resolved_public_base_url.rstrip('/')}/invoices/{inv.number}"
         db.add(
             OutboxEmail(
                 workspace_id=ws.id,
@@ -191,5 +191,5 @@ def public_pay_claim(
             status_code=400,
         )
 
-    pay_url = build_pay_link(inv.public_token, settings.public_base_url)
+    pay_url = build_pay_link(inv.public_token, settings.resolved_public_base_url)
     return RedirectResponse(url=f"{pay_url}?claimed=1", status_code=303)

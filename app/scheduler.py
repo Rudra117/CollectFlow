@@ -37,7 +37,7 @@ def run_due_reminders(
 ) -> dict[str, int]:
     """Refresh overdue statuses and process all due scheduled reminders idempotently."""
     settings = get_settings()
-    eff_base_url = (base_url or settings.public_base_url).rstrip("/")
+    eff_base_url = (base_url or settings.resolved_public_base_url).rstrip("/")
 
     ws_stmt = select(Workspace)
     if workspace_id is not None:

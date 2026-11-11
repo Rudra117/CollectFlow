@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     app_name: str = "CollectFlow"
     public_base_url: str = "http://localhost:8000"
+    railway_public_domain: str = ""
     tz: str = "Asia/Kolkata"
 
     database_url: str = "sqlite:///./collectflow.db"
@@ -42,6 +43,20 @@ class Settings(BaseSettings):
     reminder_poll_minutes: int = 5
 
     @property
+    def resolved_public_base_url(self) -> str:
+        """Return PUBLIC_BASE_URL, falling back to Railway's public domain when still local default."""
+        raw = self.public_base_url.strip().rstrip("/")
+        rw = (
+            self.railway_public_domain.strip()
+            .removeprefix("https://")
+            .removeprefix("http://")
+            .rstrip("/")
+        )
+        if rw and raw in ("", "http://localhost:8000", "http://127.0.0.1:8000"):
+            return f"https://{rw}"
+        return raw or "http://localhost:8000"
+
+    @property
     def is_https(self) -> bool:
         """Return True when PUBLIC_BASE_URL uses HTTPS."""
         return self.public_base_url.strip().lower().startswith("https://")
@@ -49,7 +64,7 @@ class Settings(BaseSettings):
     @property
     def effective_cookie_secure(self) -> bool:
         """Return True when session cookies must carry the Secure flag."""
-        return self.cookie_secure or self.is_https
+        return self.cookie_secure or self.resolved_public_base_url.lower().startswith("https://")
 
     def validate_production_security(self) -> None:
         """Refuse to boot with HTTPS PUBLIC_BASE_URL unless a strong SESSION_SECRET is set."""

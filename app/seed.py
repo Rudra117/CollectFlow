@@ -65,7 +65,7 @@ def seed_demo_invoices(db: Session, ws: Workspace, *, reset: bool = False) -> in
 
     settings = get_settings()
     today = today_ist()
-    base_url = settings.public_base_url
+    base_url = settings.resolved_public_base_url
 
     # 1. CF-0001: Paid invoice (12 days to collect)
     inv1 = create_invoice(
@@ -338,7 +338,7 @@ def main() -> None:
     settings = get_settings()
     print(f"Demo workspace ready: {ws.business_name} ({count} invoices)")
     print("Login: demo / demo-collectflow")
-    print(f"MCP URL: {settings.public_base_url.rstrip('/')}/mcp/{ws.mcp_token}")
+    print(f"MCP URL: {settings.resolved_public_base_url.rstrip('/')}/mcp/{ws.mcp_token}")
 
 
 if __name__ == "__main__":
