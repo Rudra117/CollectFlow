@@ -1,6 +1,6 @@
 """Add workspace demo_day_offset and outbox delivery_mode/reminder_offset_days.
 
-Revision ID: 0002_demo_clock_and_outbox_fields
+Revision ID: 0002_demo_clock
 Revises: 0001_initial_schema
 Create Date: 2026-11-11
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0002_demo_clock_and_outbox_fields"
+revision = "0002_demo_clock"
 down_revision = "0001_initial_schema"
 branch_labels = None
 depends_on = None
