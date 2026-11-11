@@ -1,0 +1,91 @@
+{% extends "_shell.html" %}
+{% block title %}Dashboard — CollectFlow{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Receivables Dashboard</h1>
+    <p class="page-subtitle">Invoices created or updated by Claude appear here automatically.</p>
+  </div>
+  <div style="display:flex; gap:var(--space-2); align-items:center;">
+    <span style="font-size:var(--text-xs); color:var(--text-subtle);">Live sync: 4s</span>
+  </div>
+</div>
+
+<form id="dashboard-filters" class="toolbar" onsubmit="return false;">
+  <input type="hidden" name="status" id="filter-status" value="{{ status_filter }}" />
+  <input type="hidden" name="sort" id="filter-sort" value="{{ sort }}" />
+  <input type="hidden" name="dir" id="filter-dir" value="{{ dir }}" />
+
+  <div class="tabs" role="tablist" aria-label="Filter invoices by status">
+    {% for code, label in status_tabs %}
+    <button
+      type="button"
+      role="tab"
+      aria-selected="{{ 'true' if status_filter == code else 'false' }}"
+      class="tab {% if status_filter == code %}active{% endif %}"
+      onclick="cfSetStatus('{{ code }}', this)"
+    >
+      {{ label }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="search-box">
+    <input
+      class="input"
+      type="search"
+      name="q"
+      value="{{ q }}"
+      placeholder="Search client or CF-0001..."
+      aria-label="Search invoices by client or number"
+      hx-get="/dashboard/poll"
+      hx-trigger="input changed delay:250ms, search"
+      hx-target="#dashboard-live"
+      hx-include="#dashboard-filters"
+    />
+  </div>
+</form>
+
+<div
+  id="dashboard-live"
+  hx-get="/dashboard/poll"
+  hx-trigger="every 4s"
+  hx-include="#dashboard-filters"
+  hx-swap="innerHTML"
+>
+  {% include "partials/_dashboard_content.html" %}
+</div>
+
+<script>
+function cfTriggerDashboardPoll() {
+  if (window.htmx) {
+    htmx.ajax("GET", "/dashboard/poll", {
+      target: "#dashboard-live",
+      swap: "innerHTML",
+      values: htmx.values(document.getElementById("dashboard-filters"))
+    });
+  }
+}
+function cfSetStatus(code, btn) {
+  document.getElementById("filter-status").value = code;
+  document.querySelectorAll("#dashboard-filters .tab").forEach(function (el) {
+    el.classList.remove("active");
+    el.setAttribute("aria-selected", "false");
+  });
+  btn.classList.add("active");
+  btn.setAttribute("aria-selected", "true");
+  cfTriggerDashboardPoll();
+}
+function cfSort(col) {
+  var sortEl = document.getElementById("filter-sort");
+  var dirEl = document.getElementById("filter-dir");
+  if (sortEl.value === col) {
+    dirEl.value = dirEl.value === "asc" ? "desc" : "asc";
+  } else {
+    sortEl.value = col;
+    dirEl.value = "asc";
+  }
+  cfTriggerDashboardPoll();
+}
+</script>
+{% endblock %}

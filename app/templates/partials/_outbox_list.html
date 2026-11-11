@@ -1,0 +1,47 @@
+{% if emails %}
+<div class="stack">
+  {% for item in emails %}
+  {% set em = item.email %}
+  <details class="card" {% if loop.first %}open{% endif %}>
+    <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); flex-wrap:wrap; list-style:none;">
+      <div style="min-width:0;">
+        <div style="font-weight:600; font-size:var(--text-sm);">{{ em.subject }}</div>
+        <div style="font-size:var(--text-xs); color:var(--text-muted);">
+          To: <span class="mono">{{ em.to_email }}</span>
+          &middot; {{ em.created_at | fdate }}
+          {% if item.invoice_number %}
+          &middot; <a href="/invoices/{{ item.invoice_number }}" class="mono">{{ item.invoice_number }}</a>
+          {% endif %}
+          {% if item.offset_label %}
+          &middot; <span>{{ item.offset_label }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div style="display:flex; gap:var(--space-2); align-items:center; flex-wrap:wrap;">
+        {% if em.delivery_mode == 'sandbox' %}
+        <span class="chip chip-sandbox">Sandbox preview</span>
+        {% endif %}
+        <span class="chip chip-{{ 'partially_paid' if em.kind == 'owner_notification' else 'issued' }}">
+          {{ 'Owner alert' if em.kind == 'owner_notification' else 'Reminder' }}
+        </span>
+      </div>
+    </summary>
+    <div style="margin-top:var(--space-3); padding-top:var(--space-3); border-top:1px solid var(--border);">
+      <div class="preview-box">{{ em.body }}</div>
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% elif total_outbox_count > 0 %}
+<div class="card card-lg" style="text-align:center;">
+  <div style="font-weight:600; margin-bottom:var(--space-1);">No matching Outbox messages</div>
+  <div style="font-size:var(--text-sm); color:var(--text-muted);">Try clearing your category tab or search filter.</div>
+</div>
+{% else %}
+<div class="card card-lg" style="text-align:center;">
+  <div style="font-weight:600; margin-bottom:var(--space-1);">Outbox is empty</div>
+  <div style="font-size:var(--text-sm); color:var(--text-muted);">
+    Open an invoice and click "Send now" on a reminder, or use "Run reminders now" in Settings.
+  </div>
+</div>
+{% endif %}

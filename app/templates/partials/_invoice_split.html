@@ -1,0 +1,328 @@
+{% from "partials/_status_chip.html" import status_chip %}
+
+<div class="page-header">
+  <div>
+    <div style="display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap;">
+      <a href="/dashboard" style="font-size:var(--text-sm); color:var(--text-muted);">&larr; Dashboard</a>
+      <span style="color:var(--border-strong);">/</span>
+      <span class="mono" style="font-weight:600;">{{ invoice.number }}</span>
+      {{ status_chip(invoice.status) }}
+      {% if invoice.created_via == 'claude' %}
+      <span class="chip chip-claude">Created by Claude</span>
+      {% endif %}
+      {% if invoice.reminders_paused %}
+      <span class="chip chip-draft">Reminders paused</span>
+      {% endif %}
+    </div>
+    <h1 class="page-title" style="margin-top:var(--space-2);">{{ invoice.client_name }}</h1>
+    <p class="page-subtitle">{{ invoice.description }}</p>
+  </div>
+
+  <div style="display:flex; gap:var(--space-2); flex-wrap:wrap;">
+    <button type="button" class="btn btn-sm" onclick='cfCopy({{ pay_link | tojson }}, this)'>Copy pay link</button>
+    <a href="/pay/{{ invoice.public_token }}" target="_blank" class="btn btn-sm">Open payer page</a>
+    <a href="/invoices/{{ invoice.number }}/print" class="btn btn-sm">Print view</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error" role="alert">{{ error }}</div>
+{% endif %}
+{% if notice %}
+<div class="alert alert-info" role="status">{{ notice }}</div>
+{% endif %}
+
+{% if invoice.payer_marked_paid %}
+<div class="alert alert-warning" style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); flex-wrap:wrap;">
+  <div>
+    <strong>Payer marked this invoice as paid.</strong> Please verify the bank/UPI receipt before confirming.
+  </div>
+  <form
+    hx-post="/invoices/{{ invoice.number }}/confirm-claim"
+    hx-target="#invoice-detail-root"
+    hx-swap="innerHTML"
+  >
+    <button type="submit" class="btn btn-primary btn-sm">Confirm payer claim</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="split-grid">
+  <!-- Left Column: Inline Edit, Money Breakdown, Flags -->
+  <div class="stack">
+    <section class="card">
+      <h2 class="card-title">Money breakdown</h2>
+      <div class="breakdown-rows">
+        <div class="breakdown-row">
+          <span style="color:var(--text-muted);">Base amount</span>
+          <span class="money">{{ invoice.base_amount | inr(True) }}</span>
+        </div>
+        <div class="breakdown-row">
+          <span style="color:var(--text-muted);">GST ({{ invoice.gst_rate }}%)</span>
+          <span class="money">{{ invoice.gst_amount | inr(True) }}</span>
+        </div>
+        <div class="breakdown-row divider">
+          <span>Invoice total</span>
+          <span class="money">{{ invoice.total_amount | inr(True) }}</span>
+        </div>
+        <div class="breakdown-row">
+          <span style="color:var(--text-muted);">Less TDS ({{ invoice.tds_rate }}% on base)</span>
+          <span class="money">-{{ invoice.tds_amount | inr(True) }}</span>
+        </div>
+        <div class="breakdown-row">
+          <span style="color:var(--text-muted);">Expected receivable</span>
+          <span class="money" style="font-weight:600;">{{ invoice.expected_receivable | inr(True) }}</span>
+        </div>
+        <div class="breakdown-row">
+          <span style="color:var(--text-muted);">Amount paid</span>
+          <span class="money" style="color:var(--status-paid-fg);">{{ invoice.amount_paid | inr(True) }}</span>
+        </div>
+        <div class="breakdown-row balance">
+          <span>Balance due</span>
+          <span class="money">{{ invoice.balance_due | inr(True) }}</span>
+        </div>
+      </div>
+    </section>
+
+    {% if invoice.flags %}
+    <section class="card" style="border-color: var(--warning-border); background: var(--warning-bg);">
+      <h2 class="card-title" style="color: var(--warning-fg);">Server flags ({{ invoice.flags | length }})</h2>
+      <div class="stack" style="gap:var(--space-2);">
+        {% for f in invoice.flags %}
+        <div style="font-size:var(--text-sm); color:var(--warning-fg);">
+          <strong>{{ f.code | replace('_', ' ') | title }}:</strong> {{ f.message }}
+          <div style="font-size:var(--text-xs); margin-top:2px; opacity:0.9;">
+            Suggested fix: {{ f.code | flag_guidance }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2 class="card-title">Invoice details (inline edit)</h2>
+      <form
+        class="form-grid"
+        hx-post="/invoices/{{ invoice.number }}/edit"
+        hx-target="#invoice-detail-root"
+        hx-swap="innerHTML"
+      >
+        <label class="field">
+          <span class="field-label">Client name</span>
+          <input class="input" type="text" name="client_name" value="{{ invoice.client_name }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">Client email</span>
+          <input class="input" type="email" name="client_email" value="{{ invoice.client_email }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">Client GSTIN (optional)</span>
+          <input class="input mono" type="text" name="client_gstin" value="{{ invoice.client_gstin or '' }}" placeholder="27AABCU9603R1ZM" {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">Base amount (INR)</span>
+          <input class="input money" type="text" name="base_amount" value="{{ invoice.base_amount }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">GST rate (%)</span>
+          <input class="input money" type="text" name="gst_rate" value="{{ invoice.gst_rate }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">TDS rate (%)</span>
+          <input class="input money" type="text" name="tds_rate" value="{{ invoice.tds_rate }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">Issue date</span>
+          <input class="input" type="date" name="issue_date" value="{{ invoice.issue_date.isoformat() }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field">
+          <span class="field-label">Due date</span>
+          <input class="input" type="date" name="due_date" value="{{ invoice.due_date.isoformat() }}" required {% if invoice.status == 'cancelled' %}disabled{% endif %} />
+        </label>
+        <label class="field form-grid-full">
+          <span class="field-label">Description</span>
+          <textarea class="textarea" name="description" required {% if invoice.status == 'cancelled' %}disabled{% endif %}>{{ invoice.description }}</textarea>
+        </label>
+        {% if invoice.status != 'cancelled' %}
+        <div class="form-grid-full" style="display:flex; justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary">Save &amp; recompute</button>
+        </div>
+        {% endif %}
+      </form>
+    </section>
+  </div>
+
+  <!-- Right Column: Actions, Reminders, Timeline -->
+  <div class="stack">
+    {% if invoice.status != 'cancelled' %}
+    <section class="card">
+      <h2 class="card-title">Actions &amp; payments</h2>
+
+      {% if invoice.status != 'paid' %}
+      <form
+        class="form-grid"
+        style="margin-bottom:var(--space-4);"
+        hx-post="/invoices/{{ invoice.number }}/payments"
+        hx-target="#invoice-detail-root"
+        hx-swap="innerHTML"
+      >
+        <label class="field">
+          <span class="field-label">Payment amount (₹)</span>
+          <input class="input money" type="text" name="amount" value="{{ invoice.balance_due }}" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Paid on</span>
+          <input class="input" type="date" name="paid_on" value="{{ today_iso }}" required />
+        </label>
+        <label class="field form-grid-full">
+          <span class="field-label">Note / UTR reference</span>
+          <input class="input" type="text" name="note" placeholder="NEFT / UPI ref" />
+        </label>
+        <div class="form-grid-full" style="display:flex; gap:var(--space-2); flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary btn-sm">Record payment</button>
+        </div>
+      </form>
+      {% endif %}
+
+      <div style="display:flex; gap:var(--space-2); flex-wrap:wrap; padding-top:var(--space-2); border-top:1px solid var(--border);">
+        {% if invoice.status != 'paid' %}
+        <form hx-post="/invoices/{{ invoice.number }}/mark-paid" hx-target="#invoice-detail-root" hx-swap="innerHTML">
+          <button type="submit" class="btn btn-sm">Mark paid</button>
+        </form>
+        <form hx-post="/invoices/{{ invoice.number }}/toggle-pause" hx-target="#invoice-detail-root" hx-swap="innerHTML">
+          <button type="submit" class="btn btn-sm">
+            {{ 'Resume reminders' if invoice.reminders_paused else 'Pause reminders' }}
+          </button>
+        </form>
+        <button type="button" class="btn btn-danger btn-sm" onclick="cfOpenModal('cancel-invoice-modal')">
+          Cancel invoice
+        </button>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2 class="card-title">Collection reminders ({{ rendered_reminders | length }})</h2>
+      {% if rendered_reminders %}
+      <div class="stack" style="gap:var(--space-2);">
+        {% for item in rendered_reminders %}
+        {% set rem = item.reminder %}
+        <details class="reminder-card" {% if loop.first and rem.status == 'scheduled' %}open{% endif %}>
+          <summary class="reminder-summary">
+            <div>
+              <strong>
+                {% if rem.offset_days < 0 %}{{ rem.offset_days }}d before due
+                {% elif rem.offset_days == 0 %}On due date
+                {% else %}+{{ rem.offset_days }}d after due{% endif %}
+              </strong>
+              <span style="color:var(--text-subtle); font-size:var(--text-xs); margin-left:6px;">
+                {{ item.send_date | fdate }}
+              </span>
+            </div>
+            <span class="chip chip-{{ 'paid' if rem.status == 'sent' else ('cancelled' if rem.status == 'skipped' else ('overdue' if rem.status == 'failed' else 'issued')) }}">
+              {{ 'Delivered' if rem.status == 'sent' else rem.status | title }}
+            </span>
+          </summary>
+          <div class="reminder-body">
+            <div>
+              <div class="field-label" style="margin-bottom:4px;">Live rendered preview (using current balance due)</div>
+              <div class="preview-box"><strong>Subject:</strong> {{ item.rendered_subject }}
+
+{{ item.rendered_body }}</div>
+            </div>
+
+            {% if rem.status != 'sent' and invoice.status not in ('paid', 'cancelled') %}
+            <form
+              class="stack"
+              style="gap:var(--space-2);"
+              hx-post="/invoices/{{ invoice.number }}/reminders/{{ rem.id }}/edit"
+              hx-target="#invoice-detail-root"
+              hx-swap="innerHTML"
+            >
+              <label class="field">
+                <span class="field-label">Template subject</span>
+                <input class="input" type="text" name="subject" value="{{ rem.subject }}" required />
+              </label>
+              <label class="field">
+                <span class="field-label">Template body</span>
+                <textarea class="textarea" name="body" required>{{ rem.body }}</textarea>
+              </label>
+              <div style="display:flex; gap:var(--space-2); flex-wrap:wrap;">
+                <button type="submit" class="btn btn-sm">Save template</button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  hx-post="/invoices/{{ invoice.number }}/reminders/{{ rem.id }}/send-now"
+                  hx-target="#invoice-detail-root"
+                  hx-swap="innerHTML"
+                >
+                  Send now
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  hx-post="/invoices/{{ invoice.number }}/reminders/{{ rem.id }}/skip"
+                  hx-target="#invoice-detail-root"
+                  hx-swap="innerHTML"
+                >
+                  Skip
+                </button>
+              </div>
+            </form>
+            {% endif %}
+          </div>
+        </details>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="margin:0; font-size:var(--text-sm); color:var(--text-muted);">No reminders scheduled on this invoice.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Activity timeline</h2>
+      <div class="timeline">
+        {% for log in timeline %}
+        <div class="timeline-item">
+          <span class="timeline-dot {% if 'payment' in log.action or 'paid' in log.action %}paid{% elif 'claim' in log.action %}claim{% elif log.actor == 'system' %}system{% endif %}"></span>
+          <div class="timeline-meta">{{ log.at | fdate }} &middot; {{ log.actor }}</div>
+          <div class="timeline-title">{{ log.action | replace('_', ' ') | title }}</div>
+          {% if log.detail %}
+          <div style="font-size:var(--text-xs); color:var(--text-muted); overflow-wrap:anywhere;">
+            {% for k, v in log.detail.items() %}
+              <span>{{ k }}: {{ v }}</span>{% if not loop.last %} &middot; {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div style="font-size:var(--text-sm); color:var(--text-muted);">No events recorded yet.</div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+
+<dialog id="cancel-invoice-modal" class="cf-modal">
+  <h2 style="margin:0 0 var(--space-2); font-size:var(--text-lg);">Cancel invoice {{ invoice.number }}?</h2>
+  <p style="margin:0 0 var(--space-4); font-size:var(--text-sm); color:var(--text-muted);">
+    Cancelling skips all scheduled reminders and prevents further payments. This action is logged in the audit trail.
+  </p>
+  <form
+    hx-post="/invoices/{{ invoice.number }}/cancel"
+    hx-target="#invoice-detail-root"
+    hx-swap="innerHTML"
+    onsubmit="cfCloseModal('cancel-invoice-modal')"
+  >
+    <label class="field" style="margin-bottom:var(--space-4);">
+      <span class="field-label">Reason (optional)</span>
+      <input class="input" type="text" name="reason" placeholder="Duplicate or project cancelled" />
+    </label>
+    <div style="display:flex; justify-content:flex-end; gap:var(--space-2);">
+      <button type="button" class="btn btn-sm" onclick="cfCloseModal('cancel-invoice-modal')">Keep invoice</button>
+      <button type="submit" class="btn btn-danger-solid btn-sm">Confirm cancel</button>
+    </div>
+  </form>
+</dialog>

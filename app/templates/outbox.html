@@ -1,0 +1,66 @@
+{% extends "_shell.html" %}
+{% block title %}Outbox — CollectFlow{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Sandbox Outbox</h1>
+    <p class="page-subtitle">All emails triggered in sandbox mode are captured here for safe inspection instead of emailing real clients.</p>
+  </div>
+</div>
+
+<form id="outbox-filters" class="toolbar" onsubmit="return false;">
+  <input type="hidden" name="kind" id="outbox-kind" value="{{ kind_filter }}" />
+
+  <div class="tabs" role="tablist" aria-label="Filter outbox messages">
+    {% for code, label in outbox_tabs %}
+    <button
+      type="button"
+      role="tab"
+      aria-selected="{{ 'true' if kind_filter == code else 'false' }}"
+      class="tab {% if kind_filter == code %}active{% endif %}"
+      onclick="cfSetOutboxKind('{{ code }}', this)"
+    >
+      {{ label }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="search-box">
+    <input
+      class="input"
+      type="search"
+      name="q"
+      value="{{ q }}"
+      placeholder="Search recipient email or CF-0001..."
+      aria-label="Search outbox by recipient email or invoice number"
+      hx-get="/outbox/list"
+      hx-trigger="input changed delay:250ms, search"
+      hx-target="#outbox-list"
+      hx-include="#outbox-filters"
+    />
+  </div>
+</form>
+
+<div id="outbox-list">
+  {% include "partials/_outbox_list.html" %}
+</div>
+
+<script>
+function cfSetOutboxKind(code, btn) {
+  document.getElementById("outbox-kind").value = code;
+  document.querySelectorAll("#outbox-filters .tab").forEach(function (el) {
+    el.classList.remove("active");
+    el.setAttribute("aria-selected", "false");
+  });
+  btn.classList.add("active");
+  btn.setAttribute("aria-selected", "true");
+  if (window.htmx) {
+    htmx.ajax("GET", "/outbox/list", {
+      target: "#outbox-list",
+      swap: "innerHTML",
+      values: htmx.values(document.getElementById("outbox-filters"))
+    });
+  }
+}
+</script>
+{% endblock %}

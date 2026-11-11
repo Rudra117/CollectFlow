@@ -1,0 +1,7 @@
+{% extends "_shell.html" %}
+{% block title %}{{ invoice.number }} — CollectFlow{% endblock %}
+{% block content %}
+<div id="invoice-detail-root">
+  {% include "partials/_invoice_split.html" %}
+</div>
+{% endblock %}

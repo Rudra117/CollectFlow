@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "partials/_status_chip.html" import status_chip %}
+{% block title %}Pay {{ invoice.number }} — {{ workspace.business_name }}{% endblock %}
+{% block content %}{% endblock %}
+{% block body %}
+<div class="payer-page">
+  <main class="payer-card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-3);">
+      <div>
+        <div style="font-size:var(--text-sm); font-weight:700; color:var(--text);">{{ workspace.business_name }}</div>
+        {% if workspace.gstin %}
+        <div class="mono" style="font-size:var(--text-xs); color:var(--text-subtle);">GSTIN {{ workspace.gstin }}</div>
+        {% endif %}
+      </div>
+      {{ status_chip(invoice.status) }}
+    </div>
+
+    <div style="margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--border);">
+      <div class="mono" style="font-size:var(--text-xs); color:var(--text-subtle);">INVOICE {{ invoice.number }}</div>
+      {% if invoice.status == 'paid' %}
+      <div class="payer-amount money" style="color:var(--status-paid-fg);">₹0.00</div>
+      <div class="alert alert-success" role="status" style="margin-top:var(--space-3); margin-bottom:0;">
+        Paid in full. Thank you for your payment!
+      </div>
+      {% elif invoice.status == 'cancelled' %}
+      <div class="payer-amount money" style="color:var(--text-subtle);">{{ invoice.total_amount | inr(False) }}</div>
+      <div class="alert alert-warning" role="status" style="margin-top:var(--space-3); margin-bottom:0;">
+        This invoice has been cancelled. No payment is required.
+      </div>
+      {% else %}
+      <div style="font-size:var(--text-xs); color:var(--text-muted); margin-top:4px;">Amount payable</div>
+      <div class="payer-amount money">{{ invoice.balance_due | inr(True) }}</div>
+      <div style="font-size:var(--text-xs); color:var(--text-muted);">
+        Due {{ invoice.due_date | fdate }} &middot; Billed to {{ invoice.client_name }}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error" style="margin-top:var(--space-4);">{{ error }}</div>
+    {% endif %}
+    {% if claim_notice %}
+    <div class="alert alert-success" style="margin-top:var(--space-4);">{{ claim_notice }}</div>
+    {% elif invoice.payer_marked_paid and invoice.status not in ('paid', 'cancelled') %}
+    <div class="alert alert-warning" style="margin-top:var(--space-4);">
+      Payment confirmation submitted. The business owner will verify and mark this settled.
+    </div>
+    {% endif %}
+
+    <div class="breakdown-rows" style="margin-top:var(--space-4); padding:var(--space-3); background:var(--bg); border-radius:var(--radius-md); border:1px solid var(--border);">
+      <div style="font-size:var(--text-xs); color:var(--text-muted); margin-bottom:2px;">{{ invoice.description }}</div>
+      <div class="breakdown-row">
+        <span style="color:var(--text-muted);">Base amount</span>
+        <span class="money">{{ invoice.base_amount | inr(True) }}</span>
+      </div>
+      <div class="breakdown-row">
+        <span style="color:var(--text-muted);">GST ({{ invoice.gst_rate }}%)</span>
+        <span class="money">{{ invoice.gst_amount | inr(True) }}</span>
+      </div>
+      <div class="breakdown-row divider">
+        <span>Invoice total</span>
+        <span class="money">{{ invoice.total_amount | inr(True) }}</span>
+      </div>
+      {% if invoice.tds_rate > 0 %}
+      <div class="breakdown-row">
+        <span style="color:var(--text-muted);">Less TDS ({{ invoice.tds_rate }}%)</span>
+        <span class="money">-{{ invoice.tds_amount | inr(True) }}</span>
+      </div>
+      {% endif %}
+      {% if invoice.amount_paid > 0 %}
+      <div class="breakdown-row">
+        <span style="color:var(--text-muted);">Paid so far</span>
+        <span class="money">-{{ invoice.amount_paid | inr(True) }}</span>
+      </div>
+      {% endif %}
+      <div class="breakdown-row balance">
+        <span>Payable now</span>
+        <span class="money">{{ invoice.balance_due | inr(True) }}</span>
+      </div>
+    </div>
+
+    {% if invoice.status not in ('paid', 'cancelled') %}
+      {% if upi_uri %}
+      <div class="stack" style="margin-top:var(--space-4);">
+        <a href="{{ upi_uri }}" class="btn btn-primary btn-lg" style="width:100%;">
+          Pay {{ invoice.balance_due | inr(False) }} via UPI
+        </a>
+
+        <div class="qr-box">
+          <img src="/pay/{{ invoice.public_token }}/qr.png" alt="UPI payment QR code for {{ invoice.number }}" />
+          <div style="font-size:var(--text-xs); color:var(--text-muted); text-align:center;">
+            Scan with GPay, PhonePe, Paytm, or BHIM
+          </div>
+          <div class="copy-box" style="width:100%;">
+            <span class="mono">{{ workspace.upi_id }}</span>
+            <button type="button" class="btn btn-sm" onclick='cfCopy({{ workspace.upi_id | tojson }}, this)'>Copy UPI</button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="alert alert-info" style="margin-top:var(--space-4);">
+        UPI ID not configured yet. Please contact {{ workspace.sender_email or workspace.business_name }} for payment instructions.
+      </div>
+      {% endif %}
+
+      <form method="post" action="/pay/{{ invoice.public_token }}/claim" class="stack" style="margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--border); gap:var(--space-2);">
+        <label class="field">
+          <span class="field-label">Already transferred? Enter UTR / reference (optional)</span>
+          <input class="input" type="text" name="note" placeholder="UPI ref / NEFT UTR number" />
+        </label>
+        <button type="submit" class="btn" style="width:100%;">I've paid</button>
+      </form>
+    {% endif %}
+
+    <footer style="margin-top:var(--space-6); padding-top:var(--space-3); border-top:1px solid var(--border); text-align:center; font-size:var(--text-xs); color:var(--text-subtle);">
+      Official invoice link from <strong>{{ workspace.business_name }}</strong> &middot; CollectFlow
+    </footer>
+  </main>
+</div>
+{% endblock %}

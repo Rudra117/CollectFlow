@@ -1,0 +1,13 @@
+{% macro flag_badges(flags) -%}
+{% if flags %}
+  {% for f in flags %}
+  <span
+    class="chip chip-flag"
+    title="{{ f.message }}"
+    aria-label="{{ f.code }}: {{ f.message }}"
+  >
+    &#9888; {{ f.code | replace('_', ' ') }}
+  </span>
+  {% endfor %}
+{% endif %}
+{%- endmacro %}

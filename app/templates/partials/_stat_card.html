@@ -1,0 +1,9 @@
+{% macro stat_card(label, value, hint="", is_money=True) -%}
+<div class="stat-card">
+  <div class="stat-label">{{ label }}</div>
+  <div class="stat-value {% if is_money %}money{% endif %}">{{ value }}</div>
+  {% if hint %}
+  <div class="stat-hint">{{ hint }}</div>
+  {% endif %}
+</div>
+{%- endmacro %}

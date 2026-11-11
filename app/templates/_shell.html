@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar no-print" aria-label="Primary navigation">
+    <a href="/dashboard" class="brand" style="text-decoration:none;">
+      <span class="brand-mark">CF</span>
+      <span>CollectFlow</span>
+    </a>
+
+    <nav class="nav-list">
+      <a href="/dashboard" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+        <span>Dashboard</span>
+      </a>
+      <a href="/outbox" class="nav-link {% if active_nav == 'outbox' %}active{% endif %}">
+        <span>Outbox</span>
+      </a>
+      <a href="/settings" class="nav-link {% if active_nav == 'settings' %}active{% endif %}">
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="font-size: var(--text-xs); color: var(--text-subtle);">
+        Signed in as <strong>{{ workspace.owner_username }}</strong>
+      </div>
+      <form method="post" action="/logout">
+        <button type="submit" class="btn btn-sm" style="width:100%;">Log out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    {% if workspace.sandbox_mode %}
+    <div class="sandbox-banner no-print" role="status">
+      <span>Demo workspace: emails are previewed in the Outbox, not delivered.</span>
+      <a href="/outbox" style="color: inherit; font-weight: 600; text-decoration: underline;">Open Outbox &rarr;</a>
+    </div>
+    {% endif %}
+
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <span class="topbar-title">{{ workspace.business_name }}</span>
+        {% if workspace.sandbox_mode %}
+        <span class="chip chip-sandbox">SANDBOX</span>
+        {% endif %}
+        {% if simulated_date %}
+        <span class="chip chip-partially_paid">Simulated date: {{ simulated_date }}</span>
+        {% endif %}
+      </div>
+      <div class="topbar-right">
+        <a href="/settings" class="btn btn-sm">Connect Claude</a>
+      </div>
+    </header>
+
+    <nav class="mobile-nav no-print" aria-label="Mobile navigation">
+      <a href="/dashboard" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="/outbox" class="nav-link {% if active_nav == 'outbox' %}active{% endif %}">Outbox</a>
+      <a href="/settings" class="nav-link {% if active_nav == 'settings' %}active{% endif %}">Settings</a>
+      <form method="post" action="/logout" style="margin-left:auto;">
+        <button type="submit" class="btn btn-sm">Log out</button>
+      </form>
+    </nav>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
