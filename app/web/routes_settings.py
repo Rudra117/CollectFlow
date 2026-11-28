@@ -169,7 +169,7 @@ def settings_reset_demo(
     return templates.TemplateResponse(
         request,
         "partials/_settings_content.html",
-        _settings_ctx(request, workspace, notice="Demo data restored to the 6 seeded invoices."),
+        _settings_ctx(request, workspace, notice="Demo data restored to the 12 seeded invoices."),
         headers={"HX-Trigger": json.dumps({"cfToast": {"message": "Demo data restored"}})},
     )
 

@@ -41,6 +41,7 @@ class Settings(BaseSettings):
 
     demo_redirect_email: str = ""
     reminder_poll_minutes: int = 5
+    cost_of_capital_pct: int = 12
 
     @property
     def resolved_public_base_url(self) -> str:

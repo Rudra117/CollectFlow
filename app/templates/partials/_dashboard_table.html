@@ -1,0 +1,98 @@
+{% from "partials/_status_chip.html" import status_chip %}
+{% from "partials/_flag_badge.html" import flag_badges %}
+{% from "partials/_empty_state.html" import empty_state %}
+
+{% if total_invoice_count == 0 %}
+  {{ empty_state(
+      "No invoices yet",
+      "Connect CollectFlow to Claude in Settings, then ask Claude to create your first invoice with tailored collection reminders.",
+      "Create an invoice for Kora Retail (ap@koraretail.in) for ₹50,000 + 18% GST with 10% TDS, due in 10 days, for Brand Sprint. Draft 3 reminders."
+  ) }}
+{% elif invoices | length == 0 %}
+  <div class="card" style="text-align:center; padding:var(--space-6);">
+    <div style="font-weight:600; margin-bottom:var(--space-1);">No matching invoices</div>
+    <div style="font-size:var(--text-sm); color:var(--text-muted);">Try clearing your status filter or search query.</div>
+  </div>
+{% else %}
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-2); margin-bottom:var(--space-2); flex-wrap:wrap;">
+    <span style="font-size:var(--text-xs); font-weight:600; color:var(--text-muted); letter-spacing:0.04em;">INVOICES</span>
+    <span style="font-size:var(--text-xs); color:var(--text-subtle);">
+      Showing {{ invoices | length }} of {{ total_invoice_count }}
+    </span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% set next_dir = 'asc' if dir == 'desc' else 'desc' %}
+          <th>
+            <a href="#" class="sort-link" onclick="cfSort('number'); return false;">Invoice {% if sort == 'number' %}{{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a>
+          </th>
+          <th>
+            <a href="#" class="sort-link" onclick="cfSort('client'); return false;">Client {% if sort == 'client' %}{{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a>
+          </th>
+          <th class="num">
+            <a href="#" class="sort-link" onclick="cfSort('total'); return false;">Total {% if sort == 'total' %}{{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a>
+          </th>
+          <th class="num">
+            <a href="#" class="sort-link" onclick="cfSort('balance'); return false;">Balance due {% if sort == 'balance' %}{{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a>
+          </th>
+          <th>
+            <a href="#" class="sort-link" onclick="cfSort('due_date'); return false;">Due date {% if sort == 'due_date' %}{{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a>
+          </th>
+          <th>
+            <a href="#" class="sort-link" onclick="cfSort('status'); return false;">Status {% if sort == 'status' %}{{ '↑' if dir == 'asc' else '↓' }}{% endif %}</a>
+          </th>
+          <th>Flags</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr
+          class="clickable-row"
+          data-invoice-number="{{ inv.number }}"
+          data-created-via="{{ inv.created_via }}"
+          onclick="if(event.target.tagName !== 'A') window.location='/invoices/{{ inv.number }}';"
+        >
+          <td>
+            <div style="display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap;">
+              <a href="/invoices/{{ inv.number }}" class="mono" style="font-weight:600; color:var(--text);">{{ inv.number }}</a>
+              {% if inv.created_via == 'claude' %}
+              <span class="chip chip-claude">Created by Claude</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:500;">{{ inv.client_name }}</div>
+            <div style="font-size:var(--text-xs); color:var(--text-subtle);">{{ inv.description }}</div>
+          </td>
+          <td class="num money">{{ inv.total_amount | inr(False) }}</td>
+          <td class="num money" style="font-weight:600;">
+            {% if inv.status == 'cancelled' %}
+            <span style="color:var(--text-subtle);">—</span>
+            {% else %}
+            {{ inv.balance_due | inr(False) }}
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">{{ inv.due_date | fdate }}</td>
+          <td>
+            {{ status_chip(inv.status) }}
+            {% if inv.payer_marked_paid %}
+            <span class="chip chip-partially_paid" title="Payer clicked I've paid — confirm on invoice page">Claim pending</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if inv.flags %}
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              {{ flag_badges(inv.flags) }}
+            </div>
+            {% else %}
+            <span style="color:var(--text-subtle); font-size:var(--text-xs);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}

@@ -185,6 +185,7 @@ async def test_mcp_all_tools_and_end_to_end_flow(mcp_env: dict) -> None:
                         "record_payment",
                         "set_reminders",
                         "get_collections_summary",
+                        "get_cash_forecast",
                     }
                     desc = tool_map["create_invoice"].description or ""
                     assert "3 reminders" in desc

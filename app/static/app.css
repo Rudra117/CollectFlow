@@ -933,3 +933,263 @@ dialog.cf-modal::backdrop {
     background: #ffffff;
   }
 }
+
+/* Cash Forecast Card */
+.forecast-card {
+  margin-bottom: var(--space-6);
+}
+
+.forecast-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.forecast-tile {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  min-width: 0;
+}
+
+.forecast-tile-hero {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.forecast-tile-overdue {
+  background: var(--danger-soft);
+  border-color: #fecaca;
+}
+
+.forecast-tile-neutral {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}
+
+.forecast-tile-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
+}
+
+.forecast-tile-value {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.forecast-tile-hero .forecast-tile-value {
+  font-size: var(--text-2xl);
+  color: var(--warning-fg);
+}
+
+.forecast-tile-overdue .forecast-tile-value {
+  color: var(--status-overdue-fg);
+}
+
+.forecast-tile-sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-1);
+}
+
+.forecast-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.forecast-section-title {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle);
+  margin: 0 0 var(--space-3) 0;
+}
+
+.forecast-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.forecast-bar-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 155px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.forecast-bar-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+  min-width: 0;
+}
+
+.forecast-bar-label--overdue {
+  color: var(--status-overdue-fg);
+  font-weight: 600;
+}
+
+.forecast-bar-sub {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-subtle);
+}
+
+.forecast-bar-track {
+  height: 12px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.forecast-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-full);
+  transition: width var(--ease);
+}
+
+.forecast-bar-fill--overdue {
+  background: repeating-linear-gradient(
+    -45deg,
+    #dc2626,
+    #dc2626 6px,
+    #b91c1c 6px,
+    #b91c1c 12px
+  );
+}
+
+.forecast-bar-meta {
+  text-align: right;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.forecast-bar-count {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-subtle);
+}
+
+.forecast-clients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.forecast-client-row {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.forecast-client-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.forecast-client-name {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.forecast-client-amt {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.forecast-client-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.forecast-client-action {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.forecast-empty {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-3);
+}
+
+.forecast-details {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.forecast-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+.forecast-details p {
+  margin: var(--space-2) 0 0 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 960px) {
+  .forecast-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .forecast-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 460px) {
+  .forecast-bar-row {
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2);
+  }
+  .forecast-bar-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

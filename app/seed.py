@@ -295,8 +295,106 @@ def seed_demo_invoices(db: Session, ws: Workspace, *, reset: bool = False) -> in
     )
     cancel_invoice(db, inv6, actor="owner", reason="Duplicate draft superseded by revised scope")
 
+    # 7-8. Monsoon Brew Co (chronic late payer: ~13-14 days late)
+    for idx, (issue_off, due_off, paid_off, amt, desc) in enumerate(
+        [
+            (65, 45, 31, "30000", "Q3 Packaging Consultation"),
+            (48, 28, 15, "35000", "Seasonal Label Refresh"),
+        ],
+        start=1,
+    ):
+        hist_late = create_invoice(
+            db,
+            ws,
+            client_name="Monsoon Brew Co",
+            client_email="finance@monsoonbrew.in",
+            description=desc,
+            base_amount=amt,
+            gst_rate="18",
+            tds_rate="0",
+            issue_date=today - timedelta(days=issue_off),
+            due_date=today - timedelta(days=due_off),
+            created_via="web",
+            today=today - timedelta(days=issue_off),
+        )
+        record_payment(
+            db,
+            hist_late,
+            amount=str(hist_late.expected_receivable),
+            paid_on=today - timedelta(days=paid_off),
+            note=f"NEFT settled (history #{idx})",
+            recorded_by="owner",
+            today=today,
+        )
+
+    # 9-10. Kite Commerce Pvt Ltd (always on time: -2d and 0d, plus CF-0001 at -2d)
+    for idx, (issue_off, due_off, paid_off, amt, desc) in enumerate(
+        [
+            (60, 40, 42, "40000", "Design Audit Retainer"),
+            (35, 20, 20, "50000", "Component Library Handoff"),
+        ],
+        start=1,
+    ):
+        hist_ontime = create_invoice(
+            db,
+            ws,
+            client_name="Kite Commerce Pvt Ltd",
+            client_email="ap@kitecommerce.in",
+            description=desc,
+            base_amount=amt,
+            gst_rate="18",
+            tds_rate="10",
+            issue_date=today - timedelta(days=issue_off),
+            due_date=today - timedelta(days=due_off),
+            client_gstin="99AAAAA0000A1Z5",
+            created_via="web",
+            today=today - timedelta(days=issue_off),
+        )
+        record_payment(
+            db,
+            hist_ontime,
+            amount=str(hist_ontime.expected_receivable),
+            paid_on=today - timedelta(days=paid_off),
+            note=f"NEFT settled on time (history #{idx})",
+            recorded_by="owner",
+            today=today,
+        )
+
+    # 11-12. Verve FinTech LLP (mixed payer: 0d and +10d -> avg 5.0d)
+    for idx, (issue_off, due_off, paid_off, amt, desc) in enumerate(
+        [
+            (70, 50, 50, "45000", "Discovery Workshop"),
+            (45, 25, 15, "55000", "Design QA Sprint"),
+        ],
+        start=1,
+    ):
+        hist_mixed = create_invoice(
+            db,
+            ws,
+            client_name="Verve FinTech LLP",
+            client_email="accounts@vervefintech.in",
+            description=desc,
+            base_amount=amt,
+            gst_rate="18",
+            tds_rate="10",
+            issue_date=today - timedelta(days=issue_off),
+            due_date=today - timedelta(days=due_off),
+            client_gstin="99BBBBB0000B1Z5",
+            created_via="web",
+            today=today - timedelta(days=issue_off),
+        )
+        record_payment(
+            db,
+            hist_mixed,
+            amount=str(hist_mixed.expected_receivable),
+            paid_on=today - timedelta(days=paid_off),
+            note=f"NEFT settled (history #{idx})",
+            recorded_by="owner",
+            today=today,
+        )
+
     db.commit()
-    return 6
+    return 12
 
 
 def seed_demo_if_missing() -> bool:

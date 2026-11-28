@@ -160,7 +160,7 @@
         </div>
 
         <div style="padding-top:var(--space-3); border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); flex-wrap:wrap;">
-          <div style="font-size:var(--text-xs); color:var(--text-muted);">Restore the 6 realistic sample invoices, payments, and Outbox previews.</div>
+          <div style="font-size:var(--text-xs); color:var(--text-muted);">Restore the 12 realistic sample invoices, payments, and Outbox previews.</div>
           <button type="button" class="btn btn-danger btn-sm" onclick="cfOpenModal('reset-demo-modal')">
             Reset demo data
           </button>
@@ -193,7 +193,7 @@
 <dialog id="reset-demo-modal" class="cf-modal">
   <h2 style="margin:0 0 var(--space-2); font-size:var(--text-lg);">Reset demo data?</h2>
   <p style="margin:0 0 var(--space-4); font-size:var(--text-sm); color:var(--text-muted);">
-    This replaces all invoices, payments, and Outbox messages in the demo workspace with the 6 initial seed invoices. Your MCP token stays the same.
+    This replaces all invoices, payments, and Outbox messages in the demo workspace with the 12 initial seed invoices. Your MCP token stays the same.
   </p>
   <form
     hx-post="/settings/reset-demo"
