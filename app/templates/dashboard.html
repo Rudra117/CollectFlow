@@ -11,6 +11,16 @@
   </div>
 </div>
 
+<div
+  id="dashboard-live"
+  hx-get="/dashboard/poll"
+  hx-trigger="every 4s"
+  hx-include="#dashboard-filters"
+  hx-swap="innerHTML"
+>
+  {% include "partials/_dashboard_summary.html" %}
+</div>
+
 <form id="dashboard-filters" class="toolbar" onsubmit="return false;">
   <input type="hidden" name="status" id="filter-status" value="{{ status_filter }}" />
   <input type="hidden" name="sort" id="filter-sort" value="{{ sort }}" />
@@ -46,14 +56,8 @@
   </div>
 </form>
 
-<div
-  id="dashboard-live"
-  hx-get="/dashboard/poll"
-  hx-trigger="every 4s"
-  hx-include="#dashboard-filters"
-  hx-swap="innerHTML"
->
-  {% include "partials/_dashboard_content.html" %}
+<div id="dashboard-table">
+  {% include "partials/_dashboard_table.html" %}
 </div>
 
 <script>

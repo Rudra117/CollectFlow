@@ -20,6 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.config import get_settings
 from app.db import get_session_factory
+from app.domain.forecast import get_cash_forecast as domain_get_cash_forecast
 from app.domain.invoices import (
     cancel_invoice,
     create_invoice as domain_create_invoice,
@@ -648,6 +649,69 @@ def build_mcp_server() -> MCPServer:
                     )
             else:
                 lines.append("Top Overdue Clients: None")
+            return "\n".join(lines)
+
+    @mcp.tool(
+        description=(
+            "Read-only. Returns expected cash arrival buckets (including already overdue), "
+            "invoices expected to arrive late, estimated cost of delay, and per-client "
+            "reliability with suggested_extra_lead_days. Read this first, then call "
+            "set_reminders to move reminders earlier for late-paying clients."
+        ),
+        structured_output=False,
+    )
+    def get_cash_forecast() -> str:
+        SessionFactory = get_session_factory()
+        with SessionFactory() as db:
+            ws = _require_workspace(db)
+            forecast = domain_get_cash_forecast(db, ws.id, today=workspace_today(ws))
+            lines = [
+                f"Cash Forecast — {ws.business_name} (as of {forecast.as_of.isoformat()})",
+                f"Expected in Next 30 Days: {format_inr(forecast.expected_next_30, True)}",
+                f"Due in Next 30 Days: {format_inr(forecast.due_next_30, True)}",
+                f"Total Outstanding: {format_inr(forecast.total_outstanding, True)}",
+                (
+                    f"Expected to Arrive Late: {format_inr(forecast.late_expected_amount, True)} "
+                    f"({forecast.late_expected_count} invoice(s), "
+                    f"avg {forecast.avg_expected_delay_days} days past due)"
+                ),
+                (
+                    f"Already Overdue: {format_inr(forecast.buckets['overdue'], True)} "
+                    f"({forecast.bucket_counts['overdue']} invoice(s), timing uncertain)"
+                ),
+                (
+                    f"Estimated Cost of Delay: {format_inr(forecast.cost_of_delay, False)} "
+                    f"(estimate at {forecast.cost_of_capital_pct}%/yr)"
+                ),
+                f"Workspace Avg Delay: {forecast.workspace_avg_delay_days} day(s)",
+                (
+                    "Expected Arrival Buckets: "
+                    f"Overdue {format_inr(forecast.buckets['overdue'], True)} ({forecast.bucket_counts['overdue']}) | "
+                    f"0-7d {format_inr(forecast.buckets['0_7'], True)} ({forecast.bucket_counts['0_7']}) | "
+                    f"8-14d {format_inr(forecast.buckets['8_14'], True)} ({forecast.bucket_counts['8_14']}) | "
+                    f"15-21d {format_inr(forecast.buckets['15_21'], True)} ({forecast.bucket_counts['15_21']}) | "
+                    f"22-30d {format_inr(forecast.buckets['22_30'], True)} ({forecast.bucket_counts['22_30']}) | "
+                    f"Beyond 30d {format_inr(forecast.buckets['beyond_30'], True)} ({forecast.bucket_counts['beyond_30']})"
+                ),
+            ]
+            open_clients = [c for c in forecast.clients if c.open_amount > Decimal("0")]
+            if open_clients:
+                lines.append("Per-Client Reliability (open invoices):")
+                for c in open_clients:
+                    on_time_str = (
+                        f"{(c.on_time_rate * Decimal('100')):.0f}%"
+                        if c.on_time_rate is not None
+                        else "N/A"
+                    )
+                    lines.append(
+                        f"  - {c.client_name} <{c.client_email}>: "
+                        f"open {format_inr(c.open_amount, True)} | "
+                        f"avg delay {c.avg_delay_days}d | on-time {on_time_str} | "
+                        f"confidence {c.confidence} | paid {c.paid_count} | "
+                        f"suggested_extra_lead_days {c.suggested_extra_lead_days}"
+                    )
+            else:
+                lines.append("Per-Client Reliability (open invoices): None")
             return "\n".join(lines)
 
     return mcp

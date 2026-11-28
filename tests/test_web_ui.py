@@ -238,7 +238,7 @@ def test_polling_settings_public_base_url_reset_and_csv(web_env: dict) -> None:
         assert pay_csv.status_code == 200
         assert "86400.00" in pay_csv.text
 
-        # Simulate Claude creating CF-0007 and check /dashboard/poll returns it
+        # Simulate Claude creating CF-0013 and check /dashboard/poll returns it
         with web_env["session_factory"]() as db:
             ws = db.get(type(get_or_create_demo_workspace(db)), web_env["ws_id"])
             assert ws is not None
@@ -259,16 +259,16 @@ def test_polling_settings_public_base_url_reset_and_csv(web_env: dict) -> None:
 
         poll = client.get("/dashboard/poll")
         assert poll.status_code == 200
-        assert 'data-invoice-number="CF-0007"' in poll.text
+        assert 'data-invoice-number="CF-0013"' in poll.text
         assert 'data-created-via="claude"' in poll.text
         assert "Live Demo Client" in poll.text
 
-        # Reset demo data restores exactly 6 seeded invoices
+        # Reset demo data restores exactly 12 seeded invoices
         r_reset = client.post("/settings/reset-demo")
         assert r_reset.status_code == 200
-        assert "6 seeded invoices" in r_reset.text
+        assert "12 seeded invoices" in r_reset.text
         poll_after = client.get("/dashboard/poll")
-        assert "CF-0007" not in poll_after.text
+        assert "CF-0013" not in poll_after.text
         assert "CF-0006" in poll_after.text
 
 
@@ -343,7 +343,7 @@ def test_deploy_readiness_healthz_https_secret_and_idempotent_seed(
 
     assert seed_demo_if_missing() is False
     with SessionFactory() as db:
-        assert db.scalar(select(Invoice).where(Invoice.number == "CF-0007")) is not None
+        assert db.scalar(select(Invoice).where(Invoice.number == "CF-0013")) is not None
 
     reset_db_globals()
     get_settings.cache_clear()
@@ -394,7 +394,7 @@ def test_demo_seed_data_and_dashboard_subtitle(web_env: dict) -> None:
         assert is_valid_gstin(ws.gstin)
 
         invs = db.scalars(select(Invoice).where(Invoice.workspace_id == ws.id)).all()
-        assert len(invs) == 6
+        assert len(invs) == 12
         claude_invs = [i for i in invs if i.created_via == "claude"]
         assert len(claude_invs) == 1
         assert claude_invs[0].number == "CF-0004"

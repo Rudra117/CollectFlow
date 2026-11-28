@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.domain.forecast import get_cash_forecast
 from app.domain.summary import get_collections_summary
 from app.models import Invoice, Workspace
 from app.scheduler import workspace_today
@@ -39,6 +40,7 @@ def _query_dashboard_data(
     today = workspace_today(workspace)
     summary = get_collections_summary(db, workspace.id, today=today)
     db.commit()
+    forecast = get_cash_forecast(db, workspace.id, today=today)
 
     all_invoices = db.scalars(
         select(Invoice)
@@ -90,8 +92,24 @@ def _query_dashboard_data(
     else:
         w_0_7 = w_8_30 = w_30_plus = 0.0
 
+    forecast_bar_pcts: dict[str, float] = {}
+    all_bucket_keys = ("overdue", "0_7", "8_14", "15_21", "22_30", "beyond_30")
+    max_bucket = max((forecast.buckets[k] for k in all_bucket_keys), default=Decimal("0"))
+    for b_key in all_bucket_keys:
+        if max_bucket > Decimal("0"):
+            forecast_bar_pcts[b_key] = round(
+                float((forecast.buckets[b_key] / max_bucket) * Decimal("100")),
+                1,
+            )
+        else:
+            forecast_bar_pcts[b_key] = 0.0
+    forecast_open_clients = [c for c in forecast.clients if c.open_balance > Decimal("0")]
+
     return {
         "summary": summary,
+        "forecast": forecast,
+        "forecast_bar_pcts": forecast_bar_pcts,
+        "forecast_open_clients": forecast_open_clients,
         "invoices": filtered,
         "total_invoice_count": total_count,
         "status_filter": norm_status,
